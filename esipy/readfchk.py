@@ -142,8 +142,17 @@ class MeanField2:
             # occupations with numerical noise (e.g. 2 +- 1e-6 with near-linear dependencies), which made SCF
             # wavefunctions look correlated and sent them through the much slower natural-orbital path.
             d_labels = [('Total CI Density', 'Spin CI Density'), ('Total CI Rho(1) Density', 'Spin CI Rho(1) Density'), ('Total CC Density', 'Spin CC Density'), ('Total MP2 Density', 'Spin MP2 Density')]
-            # Q-Chem MO coefficients are not read reliably, so Q-Chem SCF files keep using the SCF density
-            if not has_corr and (len(mo_a_flat) == 0 or self.is_qchem):
+            # Q-Chem MO coefficients are not read reliably, so Q-Chem SCF files keep using the SCF density.
+            # Files that store a correlated density in the SCF field (e.g. written from PySCF FCI/CASSCF) also use it:
+            # their SCF density differs from the one of the doubly occupied MOs by far more than numerical noise.
+            def scf_density_differs(tol=1e-5):
+                ds_flat = read_list_from_fchk('Total SCF Density', path); n = self.nao
+                if len(ds_flat) != n * (n + 1) // 2 or len(mo_a_flat) % n != 0:
+                    return False
+                ds = np.zeros((n, n)); ds[np.tril_indices(n)] = ds_flat; ds = ds + ds.T - np.diag(np.diag(ds))
+                c = np.array(mo_a_flat, dtype=float).reshape(-1, n).T[:, :(self.nalpha + self.nbeta) // 2]
+                return np.abs(ds - 2 * c @ c.T).max() > tol
+            if not has_corr and (len(mo_a_flat) == 0 or self.is_qchem or scf_density_differs()):
                 d_labels.append(('Total SCF Density', 'Spin SCF Density'))
             found_density = False
             for t_lbl, s_lbl in d_labels:
