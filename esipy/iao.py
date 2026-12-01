@@ -212,7 +212,7 @@ def get_effaos(mol, coeffs, free_atom=True, mode='net', polarized=False, heavy_o
 
         elif mode == "gross":
             PS = P_mol @ S_mol; P_mol = (PS + PS.T) * 0.5; S_mol = np.eye(mol.nao)
-        elif mode == "prenao":  # pyscf's pre-NAOs: per atom and l, averaged (SPS)_AA c = w S_AA c
+        elif mode in ("prenao", "prenao-ow"):  # pyscf's pre-NAOs: per atom and l, averaged (SPS)_AA c = w S_AA c
             from pyscf.lo import nao as lo_nao
             occ_pn, c_pn = lo_nao._prenao_sub(mol, S_mol @ P_mol @ S_mol, S_mol)
             ao_l = np.concatenate([[mol.bas_angular(b)] * (mol.ao_loc_nr()[b + 1] - mol.ao_loc_nr()[b]) for b in range(mol.nbas)])
@@ -245,7 +245,7 @@ def get_effaos(mol, coeffs, free_atom=True, mode='net', polarized=False, heavy_o
             elif mode == "sps": mat_block = (S_mol @ P_mol @ S_mol)[p0:p1, p0:p1]; ovlp_block = np.eye(p1 - p0)
             elif mode == "spsa": mat_block = (S_mol @ P_mol @ S_mol)[p0:p1, p0:p1]; ovlp_block = S_mol[p0:p1, p0:p1]
             else: mat_block = P_mol[p0:p1, p0:p1]; ovlp_block = S_mol[p0:p1, p0:p1]
-            if mode == "prenao":  # columns p0:p1 of the pre-NAOs are the ones of atom ia (eigenvalues in decreasing order)
+            if mode in ("prenao", "prenao-ow"):  # columns p0:p1 of the pre-NAOs are the ones of atom ia (eigenvalues in decreasing order)
                 w, c, l_map, shell_map = occ_pn[p0:p1], c_pn[p0:p1, p0:p1], ao_l[p0:p1], ao_shell[p0:p1]
             else:
                 w, c, l_map, shell_map = spherical_average(mol, ia, mat_block, ovlp_block)
@@ -272,6 +272,8 @@ def get_effaos(mol, coeffs, free_atom=True, mode='net', polarized=False, heavy_o
                                              shell=shell_map, kept=np.isin(np.arange(len(w)), final_idx))
     if T_orth is not None:
         veps_block = T_orth @ veps_block
+    if mode == "prenao-ow":  # occupancy-weighted symmetric orthogonalization of the kept pre-NAOs (as in NAO)
+        W = np.diag(np.array(vaps_diag)); veps_block = veps_block @ W @ scipy.linalg.fractional_matrix_power(W @ veps_block.T @ S_mol @ veps_block @ W, -0.5).real
     if hasattr(mol, '_effao_dict_tmp'):
         mol.effao_occ = mol._effao_dict_tmp
         delattr(mol, '_effao_dict_tmp')

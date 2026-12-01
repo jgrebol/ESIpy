@@ -352,6 +352,7 @@ def format_partition(partition, iaoref='minao', iaopol=None, iaomix=None, heavy_
     elif p_method in ["iao-effao-metalowdin", "iao-effao-meta-lowdin", "iaom", "im"]: base = "iao-effao-meta-lowdin"
     elif p_method in ["iao-effao-nao", "iaonao"]: base = "iao-effao-nao"
     elif p_method in ["iao-prenao", "prenao", "iaoprenao"]: base = "iao-prenao"
+    elif p_method in ["iao-prenao-ow", "prenao-ow"]: base = "iao-prenao-ow"
     elif p_method in ["sym", "ias", "is", "iao-effao-symmetric"]: base = "iao-effao-symmetric"
     elif p_method in ["sps", "iao-effao-sps"]: base = "iao-effao-sps"
     elif p_method in ["spsa", "iao-effao-spsa"]: base = "iao-effao-spsa"
@@ -679,8 +680,8 @@ def build_iao_aoms(mol, coeffs, partition, mf=None, S=None, w_override=None, c_f
             C_iao, pmol = iao_mod.iao(mol, coeffs, source_basis=ref_bas, heavy_only=local_heavy_only)
     elif p_base in ["iao-autosad", "iao-autosad2"]:
         C_iao, pmol = iao_mod.autosad(mol, coeffs, polarized=False, heavy_only=local_heavy_only, mf=mf, source_basis=ref_bas)
-    elif p_base == "iao-prenao":
-        C_iao, pmol = iao_mod.effao(mol, coeffs, mode="prenao", polarized=False, heavy_only=local_heavy_only, mf=mf)
+    elif p_base in ("iao-prenao", "iao-prenao-ow"):
+        C_iao, pmol = iao_mod.effao(mol, coeffs, mode=p_base[4:], polarized=False, heavy_only=local_heavy_only, mf=mf)
     elif p_base.startswith("iao-effao"):
         mode = p_base.replace("iao-effao-", "").replace("iao-effao", "net")
         if mode == "symmetric": mode = "sym"
